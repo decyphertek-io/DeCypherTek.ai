@@ -302,7 +302,7 @@ When no store skill fits, the user runs:
 ```
 
 and Adminotaur drives a **research → compile → ask → implement →
-verify** flow. Genative where it helps, deterministic where it must be:
+verify** flow. Generative where it helps, deterministic where it must be:
 the LLM does research and drafting, but manifest validation, MCP
 registration, and leash clamping run as plain deterministic code on
 whatever it produced — a hallucinated tool name or over-broad path
