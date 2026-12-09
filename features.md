@@ -381,6 +381,83 @@ that already exists: it is just another MCP server.
 **~1 week total** — mostly prompt/wiki authoring and glue; the heavy
 machinery (MCP install, RAG, subagent spawn) already exists.
 
+## Phase 5: Event-driven automations — triggers → agent → actions
+
+The "n8n-shaped but minimal" feature: declarative automations on top of
+machinery that already exists. If an email arrives (or a cron fires, a
+webhook hits), run a configured agent with the right MCP servers and
+then perform the actions. **Not** a workflow engine — no DAG, no node
+marketplace, no arbitrary-code sandbox. A fixed pipeline shape:
+
+```
+trigger (imap | cron | webhook) → steps: [template/agent/http/email, ...]
+```
+
+### Why it fits with near-zero new machinery
+
+| Concern | Already exists elsewhere in this design |
+|---|---|
+| MCP registration, creds, vaulting, hardened containers | `/mcp` + vault (Phases 1–2) |
+| Agent execution with MCP tools | skeleton subagents / `/skill custom` |
+| Web UI to configure things | `serve` mode + declarative panels (Phases 2–3) |
+| Storage conventions | SQLite inside the sealed vault |
+
+Only three genuinely new pieces are needed: triggers (a poll loop +
+axum webhook routes), the step engine (an ordered list of typed steps
+sharing a JSON payload), and the UI forms to edit creds/flows.
+
+### Data model (~4 tables, SQLite in the vault)
+
+```sql
+credentials (id, name, kind, secret_encrypted)   -- MCP server refs, IMAP, API keys
+flows       (id, name, enabled)
+trigger     (flow_id, type, config_json)         -- imap{host,folder,match_from}, cron, webhook{secret}
+steps       (flow_id, position, type, config_json) -- agent | http | email | template
+runs        (id, flow_id, started_at, status, log_json)   -- what actually ran, per step
+```
+
+Steps are an enum in Rust with a `run(ctx, config, input) -> json`
+trait; a new step type is one variant + one match arm + one small UI
+form. Agents may invoke any MCP server the flow authorizes; tool
+permissions stay clamped by the leash exactly like every other agent
+path — an automation can never reach anything the leash forbids.
+
+### UI
+
+Not a drag-and-drop canvas. A flow page is an **ordered step list**:
+pick a trigger, add "agent" / "http" / "email" steps, `{{event.*}}` /
+`{{agent.*}}` template fields between steps. Plus three CRUD pages:
+credentials (masked write-only), flows, run history with per-step logs.
+
+### Guarantees & safety properties
+
+- Leash applies to agent steps and MCP tool use as everywhere else.
+- Credentials encrypted at rest (vault conventions), decrypted only
+  while a flow runs.
+- Flows are opt-in, visibly enabled/disabled, and every run is logged;
+  human-approval gates remain outside v1 (automation is analysis +
+  notifications, like the analyst dashboard's review-first stance).
+
+### Effort estimate
+
+| Piece | Estimate |
+|---|---|
+| Step engine + dispatcher + run logging | 2–3 days |
+| Triggers: cron + webhook + IMAP poller (async-imap) | ~2 days |
+| Agent step wired to rmcp/MCP clients + LLM call | 1–2 days |
+| UI: creds/flows/runs pages, step-list editor | 3–4 days |
+| Email action + templating + polish | ~2 days |
+
+**Roughly ~2 weeks solo** for an MVP (webhook → agent → HTTP action
+end-to-end first; IMAP trigger next; more step types are cheap).
+
+### Sequencing
+
+Depends on Phases 1–2 (MCP registration + vault + `serve` mode).
+First flow to dogfood: *webhook from the analyst dashboard → agent
+triages the payload → posts a summary + returns suggested ticket
+actions for human review*.
+
 ## Open decisions
 
 - Store location(s) and whether third-party stores may be registered.
