@@ -422,12 +422,51 @@ form. Agents may invoke any MCP server the flow authorizes; tool
 permissions stay clamped by the leash exactly like every other agent
 path — an automation can never reach anything the leash forbids.
 
-### UI
+### UI — AI-authored, visually reviewed, structurally edited
 
-Not a drag-and-drop canvas. A flow page is an **ordered step list**:
-pick a trigger, add "agent" / "http" / "email" steps, `{{event.*}}` /
-`{{agent.*}}` template fields between steps. Plus three CRUD pages:
-credentials (masked write-only), flows, run history with per-step logs.
+The pipeline format (JSON steps) is the contract; the editors are
+renderers over it. No hand-built drag-and-drop canvas in v1 — nodes,
+edges, free positioning and connection editing are the bulk of n8n's
+engineering cost, and this pipeline is linear, so a graph editor buys
+little. Instead, composition and review split cleanly:
+
+1. **Compose by describing it** — "when an email from alerts@ arrives,
+   have the analyst agent triage it, then Slack me a summary." An LLM
+   compiles intent → pipeline JSON. Safe by construction: the same
+   deterministic validator the installer uses rejects hallucinated
+   step types, dangling template refs, and non-installed MCP servers
+   loudly (generative where it helps, deterministic where it must be —
+   the `/skill custom` rule again).
+2. **Review it visually** — the stored pipeline renders as an
+   auto-generated diagram (React Flow in read-only mode, or Mermaid →
+   SVG): trigger → steps → actions, colored by type, **positions
+   computed, never authored** so the picture can never drift from
+   what actually runs. Clicking a node opens its structured editor.
+
+```
+┌──────────────┐   ┌─────────────┐   ┌──────────────┐   ┌─────────────┐
+│ IMAP trigger │──▶│ 1. Template │──▶│ 2. Agent      │──▶│ 3. HTTP POST │
+│ alert@ →     │   │ normalize   │   │ mcp:[wazuh]   │   │ investigate  │
+└──────────────┘   └─────────────┘   └──────────────┘   └─────────────┘
+```
+
+3. **Edit structurally** — a click-to-edit drawer per node
+   (prompt box, MCP multi-select from installed servers, URL/body
+   template), **drag-to-reorder within the linear step list** (a list
+   operation, not a graph engine), add/duplicate/delete/disable steps.
+   Validation runs on every save.
+4. **Run overlay (v2 slice)** — per-step `runs.log_json` colors the
+   same diagram green/red per run status and shows payload values on
+   click: the diagram doubles as the debugging view.
+
+Editing a connection by dragging wires stays out of scope: steps link
+only through `{{event.*}}` / `{{agent.*}}` template fields, which live
+inside the structured forms. If conditionals are ever needed, add an
+explicit `if` step type (indented branches in both the list and the
+diagram) before ever considering a free-form graph.
+
+Plus the three CRUD pages: credentials (masked write-only), flows, run
+history with per-step logs.
 
 ### Guarantees & safety properties
 
@@ -446,10 +485,14 @@ credentials (masked write-only), flows, run history with per-step logs.
 | Triggers: cron + webhook + IMAP poller (async-imap) | ~2 days |
 | Agent step wired to rmcp/MCP clients + LLM call | 1–2 days |
 | UI: creds/flows/runs pages, step-list editor | 3–4 days |
+| UI: AI flow composer + auto-generated diagram + node drawer | 2–3 days |
 | Email action + templating + polish | ~2 days |
 
 **Roughly ~2 weeks solo** for an MVP (webhook → agent → HTTP action
 end-to-end first; IMAP trigger next; more step types are cheap).
+The visual layer is ~2–3 additional days because the diagram is a
+renderer over pipeline JSON — no graph storage, no layout persistence,
+no connection editing.
 
 ### Sequencing
 
