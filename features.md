@@ -364,8 +364,8 @@ that already exists: it is just another MCP server.
 1. Skill store + `/packs` (Phases 1–3)
 2. `agent-browser` MCP server — unlocks good research for everything below
 3. `/skill custom` skill creator — uses 2 to author packs; seeds the store
-4. Dogfood: the `cybersec-analyst` first pack is partly self-authored
-   with the creator.
+4. Test in real use: the `cybersec-analyst` first pack is partly
+   self-authored with the creator.
 
 ### Effort
 
