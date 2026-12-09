@@ -404,27 +404,64 @@ trigger (imap | cron | webhook) → steps: [template/agent/http/email, ...]
 
 Only three genuinely new pieces are needed: triggers (a poll loop +
 axum webhook routes), the step engine (an ordered list of typed steps
-sharing a JSON payload), and the UI forms to edit creds/flows.
+sharing a typed internal payload), and the forms that render each
+step's YAML config schema for editing.
 
 ### Data model (~4 tables, SQLite in the vault)
 
 ```sql
 credentials (id, name, kind, secret_encrypted)   -- MCP server refs, IMAP, API keys
-flows       (id, name, enabled)
-trigger     (flow_id, type, config_json)         -- imap{host,folder,match_from}, cron, webhook{secret}
-steps       (flow_id, position, type, config_json) -- agent | http | email | template
-runs        (id, flow_id, started_at, status, log_json)   -- what actually ran, per step
+flows       (id, name, enabled, yaml)            -- full flow definition, YAML text
+trigger     (flow_id, type, config)              -- imap{host,folder,match_from}, cron, webhook{secret}
+steps       (flow_id, position, type, config)    -- agent | http | email | template
+runs        (id, flow_id, started_at, status, log) -- what actually ran, per step
 ```
 
-Steps are an enum in Rust with a `run(ctx, config, input) -> json`
-trait; a new step type is one variant + one match arm + one small UI
-form. Agents may invoke any MCP server the flow authorizes; tool
+Steps are an enum in Rust with a `run(ctx, config, input)` trait; a
+new step type is one variant + one match arm + one small form.
+Agents may invoke any MCP server the flow authorizes; tool
 permissions stay clamped by the leash exactly like every other agent
 path — an automation can never reach anything the leash forbids.
 
+### Flows are authored as YAML
+
+Same house style as the skill manifests (`serde_yaml`, Phase 1):
+the stored pipeline format is YAML, parsed into typed Rust structs the
+moment it loads. YAML is the authoring contract; internal SQLite
+serialization and step hand-off are implementation details no one
+reads. YAML buys comments, no quote/comma noise, and multi-line
+prompt/body blocks (`|`) — and it diffs cleanly in git:
+
+```yaml
+name: alert-triage
+trigger:
+  imap:
+    host: mail.example.com
+    folder: INBOX
+    match_from: alerts@example.com
+
+steps:
+  - type: template
+    config:
+      body: "Alert: {{event.subject}}"
+
+  - type: agent            # don't touch: uses the vaulted wazuh key
+    config:
+      prompt: "You are a security analyst. Triage this alert."
+      mcp: [wazuh]         # leashed to the granted servers only
+
+  - type: http
+    config:
+      url: https://tickets.internal/api
+      method: POST
+      body: |
+        Subject: {{agent.summary}}
+        Score: {{agent.severity}}
+```
+
 ### UI — AI-authored, visually reviewed, structurally edited
 
-The pipeline format (JSON steps) is the contract; the editors are
+The pipeline format (YAML steps) is the contract; the editors are
 renderers over it. No hand-built drag-and-drop canvas in v1 — nodes,
 edges, free positioning and connection editing are the bulk of n8n's
 engineering cost, and this pipeline is linear, so a graph editor buys
@@ -432,7 +469,7 @@ little. Instead, composition and review split cleanly:
 
 1. **Compose by describing it** — "when an email from alerts@ arrives,
    have the analyst agent triage it, then Slack me a summary." An LLM
-   compiles intent → pipeline JSON. Safe by construction: the same
+   compiles intent → flow YAML. Safe by construction: the same
    deterministic validator the installer uses rejects hallucinated
    step types, dangling template refs, and non-installed MCP servers
    loudly (generative where it helps, deterministic where it must be —
@@ -455,8 +492,8 @@ little. Instead, composition and review split cleanly:
    template), **drag-to-reorder within the linear step list** (a list
    operation, not a graph engine), add/duplicate/delete/disable steps.
    Validation runs on every save.
-4. **Run overlay (v2 slice)** — per-step `runs.log_json` colors the
-   same diagram green/red per run status and shows payload values on
+4. **Run overlay (v2 slice)** — per-step run-log entries color the
+   same diagram green/red per run status and show payload values on
    click: the diagram doubles as the debugging view.
 
 Editing a connection by dragging wires stays out of scope: steps link
@@ -491,7 +528,7 @@ history with per-step logs.
 **Roughly ~2 weeks solo** for an MVP (webhook → agent → HTTP action
 end-to-end first; IMAP trigger next; more step types are cheap).
 The visual layer is ~2–3 additional days because the diagram is a
-renderer over pipeline JSON — no graph storage, no layout persistence,
+renderer over pipeline YAML — no graph storage, no layout persistence,
 no connection editing.
 
 ### Sequencing
