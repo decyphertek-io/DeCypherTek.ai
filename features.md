@@ -293,6 +293,94 @@ install/update flows from within the web UI ~2–3 days. Moves the MVP
 estimate to **~5–7 weeks** but makes every future skill instantly
 UI-capable with zero code.
 
+### /skill custom — the skill-creation command
+
+When no store skill fits, the user runs:
+
+```
+/skill custom "security analyst for Wazuh triage"
+```
+
+and Adminotaur drives a **research → compile → ask → implement →
+verify** flow. Genative where it helps, deterministic where it must be:
+the LLM does research and drafting, but manifest validation, MCP
+registration, and leash clamping run as plain deterministic code on
+whatever it produced — a hallucinated tool name or over-broad path
+fails loudly instead of silently becoming a looser subagent.
+
+1. **Research** — `memory_search` + `read_wiki` first (docs-first;
+   skip work if a near-matching skill exists), then web research
+   (`agent-browser` when installed, `web_search` as fallback) into what
+   the role needs: typical tasks, tooling, data sources, candidate MCP
+   servers. Output: a **capability brief**.
+2. **Compile + ask to implement** — present the proposal before
+   building anything:
+   ```
+   Proposed skill: wazuh-analyst
+     tools:  read_files, web_search
+     mcp:    [wazuh, agent-browser]   ← 2 servers not yet installed
+     paths:  read [logs/], write []   ← least-privilege
+     ui:     tickets/chat/reports panel (requires the web UI)
+     wiki:   2 pages covering role workflow + tool concepts
+   Proceed? / adjust? / cancel?
+   ```
+3. **Implement** — emit the manifest, validated against `pack_api: 1`
+   by the same validator the installer uses; write wiki pages
+   (auto-chunked into RAG); register missing MCP servers through the
+   existing `/mcp` flow (Docker pull, vault-sealed keys, hardened
+   launch, verify); clamp declared permissions against the local leash —
+   narrowing silently, prompting the user on anything wider.
+4. **Verify** — dry-run: spawn the skeleton subagent on a sample task
+   and assert the leash lines match what was declared (the honesty
+   invariant, tested rather than assumed). Report files written,
+   servers registered, vectors chunked, test result.
+5. **Optional publish** — `/skill custom <name> --publish` opens a PR
+   to the store repo with the two files, letting the store grow
+   organically from users' needs.
+
+### agent-browser.dev as the research engine
+
+The real-browser research capability is integrated through the doorway
+that already exists: it is just another MCP server.
+
+- Wraps the agent-browser CLI (headless-Chromium browser automation —
+  navigate, snapshot, click, extract) as a hardened-container stdio
+  server; tools surface as `mcp_agentbrowser_*`, gated by `tool_mcp`
+  as always.
+- Gives the creator (and `/research` generally) real-browser capability
+  beyond `web_fetch` for reading vendor docs, dashboards, and
+  bot-protected pages.
+- Heavier image (bundled Chromium) and RAM than typical MCP servers;
+  requires outbound network (the inverse of the `network_isolated`
+  opt-in case).
+- v1 research-profile rule: browser use is disabled under a locked
+  `/research` site-restriction profile (simplest and safest); a
+  URL-by-URL allowlist inheritance is a later refinement.
+- Fallback note in skills: when bot-walls block the browser, plain
+  `web_fetch` remains available.
+
+### Sequencing
+
+1. Skill store + `/packs` (Phases 1–3)
+2. `agent-browser` MCP server — unlocks good research for everything below
+3. `/skill custom` skill creator — uses 2 to author packs; seeds the store
+4. Dogfood: the `cybersec-analyst` first pack is partly self-authored
+   with the creator.
+
+### Effort
+
+| Piece | Estimate |
+|---|---|
+| `skill-authoring` wiki page (process, schema, least-privilege rules) | ~1 day |
+| Shared manifest validator (installer + creator use the same code) | ~1 day |
+| `/skill custom` flow orchestration + ask-to-implement step | 1–2 days |
+| Dry-run verification harness | ~1 day |
+| `--publish` store PR flow | ~1 day |
+| `agent-browser` MCP server + container image | ~2–3 days |
+
+**~1 week total** — mostly prompt/wiki authoring and glue; the heavy
+machinery (MCP install, RAG, subagent spawn) already exists.
+
 ## Open decisions
 
 - Store location(s) and whether third-party stores may be registered.
@@ -301,3 +389,7 @@ UI-capable with zero code.
 - Cache/refresh policy for the catalog list (periodic vs. on-open).
 - Web UI frontend stack; whether LAN deployment (with real auth) is ever
   a supported mode beyond SSH forwarding.
+- Whether custom-authored (`/skill custom`) skills auto-publish upstream
+  by default or always require an explicit `--publish` step (v1: always
+  explicit).
+- agent-browser update policy (image tag pinning vs. rolling latest).
