@@ -224,6 +224,75 @@ access). No panel may grant anything the leash does not already allow.
 dashboard-plugin approach, and 100% owned IP with clean monetization
 (subscription/SaaS for the analyst console; free tier via the skill store).
 
+## Phase 3: Modular UI — skill-provided panels via a declarative vocabulary
+
+The base React UI is **static and never recompiled at skill-install time**.
+Modularity lives in a runtime registry instead: installed skill manifests +
+a fixed component vocabulary. A skill's UI contribution is *data*, so it
+inherits the same safety model as the rest of the skill system.
+
+### How it works
+
+```
+Build time (once, at release):
+  React app → bundled → embedded in the Rust binary (include_str!
+  pattern, like the wiki pages). Ships a generic PANEL RENDERER for
+  the vocabulary: [list, table, chat, detail, form, chart, ...].
+
+Run time (skill install):
+  /packs install cybersec-analyst
+    → writes ~/.decyphertek/skills/cybersec-analyst.yml (+ wiki page)
+    → server exposes GET /api/skills (installed manifests)
+
+On UI launch / refresh:
+  React calls /api/skills
+    → injects "Cyber Analyst" into the sidebar's Skills section
+    → renders the panel by interpreting the manifest YAML:
+        components: [tickets, chat, reports]
+          →  <TicketList>  <ChatWindow>  <ReportView>
+    → panel data from /api/... endpoints, backed by Rust code that
+      enforces the leash exactly like the CLI
+```
+
+### Why not recompile at install
+
+Recompiling the UI per install would require a JS toolchain on every
+user machine, minutes-long installs, and version churn on every skill
+update. The declarative approach costs nothing at install time and
+matches the established design rule: **manifests declare, code
+computes** — the same rule that keeps skill prose out of the enforced
+leash now also keeps skill UI out of compiled code. (Option later: a
+sandboxed Web Component runtime contract for third-party skills that
+outgrow the vocabulary — opt-in, hash-verified, deferred until needed.)
+
+### The cybersec-analyst panel, concretely
+
+| Contribution | Lives in | How the UI sees it |
+|---|---|---|
+| Panel definition (`ui:` YAML) | skill manifest on disk | sidebar entry + component selection at runtime |
+| Analyst persona / instructions | skill `.md` → wiki → RAG | not UI — the subagent's brain |
+| Wazuh MCP reference | skill manifest | none — feeds the ticket pipeline |
+| Report templates | skill dir, served via `/api/skills/.../templates` | markdown in the report view |
+| Ticket / report data | local SQLite via server endpoints | fetched by the panel components |
+
+### Edge cases designed in
+
+- **Unknown component** in a manifest → render known components plus an
+  explicit "this skill requests an unsupported widget" notice. Never
+  silently drop (honesty rules extend to the UI).
+- **Uninstall** → manifest removed, `/api/skills` no longer lists it,
+  panel disappears on next refresh. Nothing compiled to unwind.
+- **Version skew** → `pack_api: 1` + unknown-component notice fails
+  loudly instead of mis-rendering.
+
+### Effort
+
+Vocabulary renderer (~8–10 components) adds roughly **1 week** over the
+Phase 2 base; manifest `ui` lifecycle hooks ~2–3 days; skill-store
+install/update flows from within the web UI ~2–3 days. Moves the MVP
+estimate to **~5–7 weeks** but makes every future skill instantly
+UI-capable with zero code.
+
 ## Open decisions
 
 - Store location(s) and whether third-party stores may be registered.
