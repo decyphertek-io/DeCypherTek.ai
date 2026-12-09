@@ -497,9 +497,9 @@ no connection editing.
 ### Sequencing
 
 Depends on Phases 1–2 (MCP registration + vault + `serve` mode).
-First flow to dogfood: *webhook from the analyst dashboard → agent
-triages the payload → posts a summary + returns suggested ticket
-actions for human review*.
+The first automation to build as a test case: when a webhook from the
+analyst dashboard fires, an agent triages the payload, posts a
+summary, and returns suggested ticket actions for a human to approve.
 
 ## Open decisions
 
