@@ -30,6 +30,9 @@ slash shell — commands run exactly as typed; /-commands wake the agent.
                        permissions), or set up registered ones —
                        verifies the launch, sets /chat /code /research
                        access; servers run hardened, stdio-only
+  /libro             interactive story — the AI narrates YOUR book
+                       (/libro, /libro edit <note>, /libro show,
+                       /libro endings; /libro help for details)
   /grants read <p>    grant a folder to read
   /grants write <p>   grant a folder to write
   /leash <mode>       leashed | unleashed — take the leash on/off
@@ -125,12 +128,32 @@ fn handle(
             crate::mcp::mcp(cfg, paths, rest)?;
             Ok(())
         }
+        "@libro" => {
+            crate::libro::libro(cfg, paths, rest)?;
+            Ok(())
+        }
         "@chat" | "@code" => {
-            let mode = &head[1..];
-            let task = if rest.is_empty() {
+            // Guard: "/chat /code <task>" (or "@code @chat <task>") — a
+            // second mode token means the author of the line meant THAT
+            // mode, not that the task literally starts with "/code".
+            // Re-route instead of passing the sigil to the model as text.
+            let mut mode = &head[1..];
+            let mut task = rest.to_string();
+            let first = rest.split_whitespace().next().unwrap_or("");
+            if let Some(other) = first.strip_prefix(['/', '@']) {
+                if matches!(other, "chat" | "code" | "research") && first.len() <= 10 {
+                    println!(
+                        "(note: '{}' contained a second mode token — running /{other} with the rest)",
+                        head.trim_start_matches('@')
+                    );
+                    mode = other;
+                    task = rest[first.len()..].trim().to_string();
+                }
+            }
+            let task = if task.is_empty() {
                 ask_task(mode)?
             } else {
-                rest.to_string()
+                task
             };
             if task.trim().is_empty() {
                 println!("(nothing to do — task was empty)");
