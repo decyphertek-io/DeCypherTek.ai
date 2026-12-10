@@ -8,6 +8,7 @@ mod agent;
 mod chatlog;
 mod config;
 mod extract;
+mod libro;
 mod mcp;
 mod models;
 mod paths;
