@@ -15,7 +15,7 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 - Vector search makes the wiki scale: retrieval stays fast as pages grow;
   the agent finds relevant tool docs and recipes without knowing paths upfront.
 - Container isolation converts autonomy from a risk into a design assumption —
-  the agent can install, build, and experiment without touching the host.
+  the agent can install, build, and experiment without rooting the host.
 - Self-provisioning (tools, MCP servers, sub-agents) removes the human as
   bottleneck for capability assembly, while policy stays outside the sandbox.
 
