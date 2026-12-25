@@ -13,7 +13,7 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 
 **Why.**
 - Vector searchs indexed and chunked wiki are fast retrieval.
-  the agent finds relevant tool docs and recipes without knowing paths upfront.
+  Adminotaur can search relevant tools needed, search docs and make agent and mcp recipes.
 - Container isolation converts rocks into gold from a risk into a design assumption AI would get it correct. 
 — The Ephemeral AI SubAgents are temp workers. 
 - Self-provisioning (tools, MCP servers, sub-agents).
