@@ -14,8 +14,8 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 **Why.**
 - Vector search makes the wiki scale: retrieval stays fast as pages grow;
   the agent finds relevant tool docs and recipes without knowing paths upfront.
-- Container isolation converts rocks into gold from a risk into a design assumption AI would get it correct. —
-  the agent can install, build, and experiment without rooting the host.
+- Container isolation converts rocks into gold from a risk into a design assumption AI would get it correct. 
+— The Ephemeral AI SubAgents are temp workers. 
 - Self-provisioning (tools, MCP servers, sub-agents).
 
 **Architecture.**
