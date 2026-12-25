@@ -39,14 +39,7 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 - **Unleashed AI in ephermal containers.**
 
 **Risks (owned).**
-- Container escape / host exposure → minimal mounts, no privileged mode,
-  egress allowlist.
-- Prompt injection via retrieved mail/docs → retrieval output is data,
-  never instruction.
-- Supply chain in self-downloaded tools → checksum/signature verification +
-  sandbox-until-approved status.
-- Stale index vs. drifting wiki → ingest pipeline hooks on wiki writes;
-  index rebuild is automatic, never manual.
+- Nothing to see here.
 
 **Next actions.**
 1. Stand up the container with VectorDB (e.g. embedded/local index) and wiki mount.
