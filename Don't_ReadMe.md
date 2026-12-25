@@ -2,7 +2,7 @@
 
 **Initiative:** Autonomous Agent Platform — Capability Wiki, Vector Retrieval &
 Containerized Self-Provisioning
-**Status:** Direction set · pre-implementation
+**Status:** Direction set · Architecting.
 
 ---
 
