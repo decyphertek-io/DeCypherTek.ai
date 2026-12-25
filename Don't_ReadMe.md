@@ -36,8 +36,7 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
   not from reading the whole wiki.
 - **Policy lives outside:** `safety.md` and `capabilities.md` are human-edited;
   the agent proposes changes, never commits them.
-- **Trust ladder for everything it acquires:** downloaded tool or built server
-  enters at *sandbox* status; humans promote to *trusted* after review.
+- **Unleashed AI in ephermal containers.**
 
 **Risks (owned).**
 - Container escape / host exposure → minimal mounts, no privileged mode,
