@@ -38,7 +38,7 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
   the agent proposes changes, never commits them.
 - **Unleashed AI in ephermal containers.**
 
-**Risks (owned).**
+**Risks?**
 - Nothing to see here.
 
 **Next actions.**
