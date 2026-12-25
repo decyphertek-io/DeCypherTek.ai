@@ -50,7 +50,6 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 
 **Next actions.**
 1. Stand up the container with VectorDB (e.g. embedded/local index) and wiki mount.
-2. Author core wiki pages (`capabilities.md`, `safety.md`, `tools/himalaya.md`)
-   with verified commands.
+2. Author core wiki pages (`agents/template.md`, `tools/apt.md`, `mcp/recipe.md`).
 3. Build the ingest pipeline; verify retrieval answers from the index alone.
 4. Onboard the agents into specialized ephermal containers. Adminotaur is the Supervisor AI, that launches ephermal containers W/ AI Agents recipes as needed. 
