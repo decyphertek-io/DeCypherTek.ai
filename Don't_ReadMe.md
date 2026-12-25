@@ -12,7 +12,7 @@ semantic search instead of file crawling, and may **build its own MCP servers,
 spawn sub-agents, and download tools** it lacks — all within the sandbox.
 
 **Why.**
-- Vector search makes the wiki scale: retrieval stays fast as pages grow;
+- Vector searchs indexed and chunked wiki are fast retrieval.
   the agent finds relevant tool docs and recipes without knowing paths upfront.
 - Container isolation converts rocks into gold from a risk into a design assumption AI would get it correct. 
 — The Ephemeral AI SubAgents are temp workers. 
