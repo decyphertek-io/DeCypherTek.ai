@@ -55,4 +55,4 @@ spawn sub-agents, and download tools** it lacks — all within the sandbox.
 2. Author core wiki pages (`capabilities.md`, `safety.md`, `tools/himalaya.md`)
    with verified commands.
 3. Build the ingest pipeline; verify retrieval answers from the index alone.
-4. Onboard the agents into sepcialized ephermal container. Adminotaur is the Supervisor AI, that launches ephermal AI Agents as needed. 
+4. Onboard the agents into sepcialized ephermal container. Adminotaur is the Supervisor AI, that launches ephermal containers eith AI Agents recipes as needed. 
